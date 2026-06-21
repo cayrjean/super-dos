@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Dos – Geography Fighter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Press Start 2P', monospace;
+      background: #0f0c29;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    #arena {
+      width: 100%;
+      max-width: 640px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* ── Wave banner ── */
+    #wave-banner {
+      font-size: 10px;
+      color: #fbbf24;
+      text-shadow: 0 0 8px #fbbf24;
+      letter-spacing: 2px;
+      padding: 8px 0 4px;
+    }
+
+    /* ── HP bars ── */
+    #hp-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 8px;
+    }
+    .hp-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hp-label {
+      font-size: 8px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hp-track {
+      width: 100%;
+      height: 14px;
+      background: #1e1b4b;
+      border-radius: 7px;
+      border: 2px solid #4338ca;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.3s ease;
+    }
+    #hero-hp-fill  { background: linear-gradient(90deg, #f43f5e, #fb923c); }
+    #monster-hp-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+    #hero-hp-text  { font-size: 8px; letter-spacing: 1px; }
+    #monster-hp-text { font-size: 8px; }
+
+    /* ── Battle scene ── */
+    #battle-scene {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      padding: 8px 0;
+      min-height: 130px;
+    }
+    .fighter-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .fighter-label {
+      font-size: 7px;
+      color: #94a3b8;
+      text-align: center;
+    }
+    #hero, #monster {
+      font-size: 5rem;
+      line-height: 1;
+      display: block;
+      filter: drop-shadow(0 0 12px #6366f1);
+      transition: filter 0.3s;
+    }
+    #monster-name {
+      font-size: 8px;
+      text-align: center;
+    }
+
+    /* ── VS divider ── */
+    .vs {
+      font-size: 18px;
+      color: #fbbf24;
+      text-shadow: 0 0 10px #fbbf24;
+      padding-bottom: 8px;
+    }
+
+    /* ── Question area ── */
+    #question-area {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    #flag-display {
+      font-size: 5.5rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+    }
+    #question-text {
+      font-size: 9px;
+      color: #c7d2fe;
+      text-align: center;
+    }
+    #choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    .choice-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 12px 8px;
+      border-radius: 8px;
+      border: 2px solid #4338ca;
+      background: #1e1b4b;
+      color: #e0e7ff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+      line-height: 1.5;
+    }
+    .choice-btn:not(:disabled):hover {
+      background: #312e81;
+      border-color: #818cf8;
+      transform: translateY(-2px);
+    }
+    .choice-btn:not(:disabled):active { transform: translateY(0); }
+    .choice-btn.correct {
+      background: #065f46;
+      border-color: #34d399;
+      color: #6ee7b7;
+    }
+    .choice-btn.wrong {
+      background: #7f1d1d;
+      border-color: #f87171;
+      color: #fca5a5;
+    }
+    .choice-btn:disabled { cursor: default; }
+
+    /* ── Overlay ── */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .overlay-box {
+      background: #1e1b4b;
+      border: 3px solid #6366f1;
+      border-radius: 16px;
+      padding: 32px 24px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 0 40px rgba(99,102,241,0.4);
+    }
+    .overlay-icon { font-size: 4rem; line-height: 1; }
+    .title-hero   { font-size: 5rem; animation: float 2s ease-in-out infinite; }
+    .title-name   { font-size: 20px; color: #fbbf24; text-shadow: 0 0 12px #fbbf24; }
+    .title-sub    { font-size: 9px; color: #818cf8; }
+    .title-desc   { font-size: 8px; color: #94a3b8; line-height: 2; }
+    .overlay-box h2 { font-size: 16px; }
+    .overlay-box p  { font-size: 8px; color: #a5b4fc; line-height: 2; }
+    .sub { color: #64748b !important; font-size: 7px !important; }
+    .win-box  { border-color: #fbbf24; box-shadow: 0 0 40px rgba(251,191,36,0.4); }
+    .win-box h2 { color: #fbbf24; }
+    .gameover-box { border-color: #ef4444; box-shadow: 0 0 40px rgba(239,68,68,0.4); }
+    .gameover-box h2 { color: #ef4444; }
+    .wave-clear-box { border-color: #34d399; box-shadow: 0 0 40px rgba(52,211,153,0.3); }
+    .wave-clear-box h2 { color: #34d399; font-size: 13px; }
+
+    .big-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      padding: 14px 24px;
+      border-radius: 8px;
+      border: 2px solid #818cf8;
+      background: #312e81;
+      color: #e0e7ff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 4px;
+    }
+    .big-btn:hover { background: #4338ca; transform: translateY(-2px); }
+    .big-btn:active { transform: translateY(0); }
+
+    /* ── Animations ── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    @keyframes hero-attack {
+      0%   { transform: translateX(0) scaleX(1); }
+      30%  { transform: translateX(80px) scaleX(1.1); }
+      60%  { transform: translateX(80px) scaleX(1); }
+      100% { transform: translateX(0) scaleX(1); }
+    }
+    #hero.hero-attack { animation: hero-attack 0.4s ease; }
+
+    @keyframes hero-shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-10px); }
+      40%       { transform: translateX(10px); }
+      60%       { transform: translateX(-8px); }
+      80%       { transform: translateX(8px); }
+    }
+    #hero.hero-shake { animation: hero-shake 0.5s ease; }
+
+    @keyframes monster-enter {
+      0%   { transform: translateX(100px); opacity: 0; }
+      100% { transform: translateX(0);     opacity: 1; }
+    }
+    #monster.monster-enter { animation: monster-enter 0.4s ease; }
+
+    @keyframes monster-hit {
+      0%, 100% { transform: translateX(0); }
+      25%       { transform: translateX(10px); }
+      75%       { transform: translateX(-6px); }
+    }
+    #monster.monster-hit { animation: monster-hit 0.35s ease; }
+
+    @keyframes monster-die {
+      0%   { transform: scale(1) rotate(0deg);   opacity: 1; }
+      50%  { transform: scale(1.3) rotate(15deg); opacity: 0.6; }
+      100% { transform: scale(0) rotate(30deg);   opacity: 0; }
+    }
+    #monster.monster-die { animation: monster-die 0.5s ease forwards; }
+
+    @keyframes red-flash {
+      0%   { box-shadow: inset 0 0 80px rgba(239,68,68,0.7); }
+      100% { box-shadow: inset 0 0 80px rgba(239,68,68,0); }
+    }
+    #arena.red-flash { animation: red-flash 0.7s ease; }
+  </style>
+</head>
+<body>
+<div id="arena" data-phase="TITLE">
+
+  <div id="wave-banner">⚔️ Wave 1 of 3</div>
+
+  <div id="hp-section">
+    <div class="hp-row">
+      <div class="hp-label">
+        <span>🦸 Super Dos</span>
+        <span id="hero-hp-text">❤️❤️❤️❤️❤️</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="hero-hp-fill" style="width:100%"></div></div>
+    </div>
+    <div class="hp-row">
+      <div class="hp-label">
+        <span id="monster-name">???</span>
+        <span id="monster-hp-text">1 / 1</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="monster-hp-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div id="battle-scene">
+    <div class="fighter-col">
+      <span id="hero">🦸</span>
+      <span class="fighter-label">Super Dos</span>
+    </div>
+    <div class="vs">VS</div>
+    <div class="fighter-col">
+      <span id="monster">❓</span>
+      <span class="fighter-label" id="monster-name-bottom"></span>
+    </div>
+  </div>
+
+  <div id="question-area">
+    <div id="flag-display">🏳️</div>
+    <p id="question-text">Which country does this flag belong to?</p>
+    <div id="choices">
+      <button class="choice-btn" id="btn0"></button>
+      <button class="choice-btn" id="btn1"></button>
+      <button class="choice-btn" id="btn2"></button>
+      <button class="choice-btn" id="btn3"></button>
+    </div>
+  </div>
+
+</div>
+
+<div id="overlay"></div>
+
+<script src="game.js"></script>
+</body>
+</html>
